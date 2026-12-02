@@ -69,6 +69,70 @@ npm run dev
 | 外聘意见 | `external_opinion` | 意见书 | 律所名称、出具日期、法律意见 |
 | 案例库 | `knowledge` | 案例 | 案例名称、案由分类、裁判结果 |
 
+## 证据协议迁移（定位版命中引用）
+
+条款扫描的旧版摘录只有一串字符串，同一句解除条款在合同中重复出现时无法区分来源，
+旧报告与新版报告的行号还可能来自不同文本版本。系统在原有 18 个模块之外新增了
+**证据协议层**（`backend/app/evidence/`），实现「旧协议摘录+回执恢复」与
+「新协议定位引用」双轨衔接：
+
+- 新协议 `evidence-citation/v2` 的命中引用携带 `合同编码 + 文本版本 + 字符区间 +
+  行列 + 出现序号`（如 `CITE-0001v2-L27-O1`），可凭引用回查**同一版**合同原文的
+  具体位置；完全重复的原句会得到不同引用，可分开送审。
+- 旧协议 `excerpt-string/v1` 的建议**原样保留原摘录字符串与采纳接收回执**；
+  回执 `RCPT-ADOPT-20260920-0007` 是恢复幂等键，重复迁移只跳过已恢复记录，
+  不会把旧采纳请求当成新请求重复受理。
+- 旧摘录解析分三种结论：`verified`（完整语料唯一命中）、`pending_evidence`
+  （界面标注「待补证」：重复命中 / 缺段 / 版本原文缺失，只给真实候选与理由，
+  **不伪造位置**）、`not_found`。
+- 迁移文件或回查数据缺失时，回执与旧建议办理证据照常恢复；修复后重复迁移会重算
+  解析，但已人工补证锁定的位置（`locked_citation_id`）受保护，不被覆盖。
+- 修正建议采纳时，审批节点携带证据包：新版为定位引用（审批时实时回查），旧单为
+  旧摘录 + 回执 + 待核理由；审批人通过 `POST /api/approval/{id}/evidence-decision`
+  作出 `accept / supplement / reject` 决定并留痕，受理后自动生成签章。
+
+### 场景夹具与一键验收
+
+`backend/legacy_fixture/` 是旧环境导出包：合同 `CONT-0001` 有 `v1`（旧报告行号
+来源，关键解除句出现两次，且 `seg-09` 段初始缺失，修复件在 `repair/`）与完整的
+`v2`（同句位于第 27、31 行，行号相对 v1 漂移）。
+
+```bash
+cd backend
+.venv/bin/python scripts/evidence_scenario.py     # 39 项端到端检查（独立库，输出 runtime/evidence_scenario_report.json）
+.venv/bin/python -m app.evidence.cli scenario     # 同上（CLI 包装）
+.venv/bin/python -m pytest tests/test_evidence_migration.py -q
+```
+
+启动服务后也可走真实 HTTP 流程（先迁移再冒烟）：
+
+```bash
+cd backend
+./run.sh                                          # 默认 http://127.0.0.1:8000
+curl -s -X POST http://127.0.0.1:8000/api/migration/run \
+  -H 'Content-Type: application/json' -d '{}'
+.venv/bin/python scripts/http_evidence_smoke.py --base-url http://127.0.0.1:8000
+```
+
+主要接口：
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `POST /api/migration/run` | 迁移存量包（body 可带 `legacy_dir`、`repair_dir`） |
+| `POST /api/migration/restore` | 按旧采纳回执恢复单笔建议（幂等） |
+| `GET /api/migration/receipts/{receipt_id}` | 读取旧采纳回执与完整性校验结果 |
+| `GET /api/migration/runs` | 迁移运行历史 |
+| `GET /api/evidence/versions` / `/{version_id}` / `/{version_id}/source` | 原文版本清单、元数据、按行/区间/摘录回查 |
+| `POST /api/evidence/locate` | 检索摘录在指定版本的全部出现位置 |
+| `POST /api/evidence/scan-version` | 对已入库版本原文跑规则扫描，每条命中附定位引用（重复命中分开） |
+| `POST /api/evidence/citations` / `GET /api/evidence/citations/{id}` / `.../verify` | 生成、读取、实时核验定位引用 |
+| `POST /api/evidence/resolutions/{id}/confirm-position` | 补证选定候选位置并锁定（防重复迁移覆盖） |
+| `POST /api/evidence/replacements` | 用定位引用登记证据型修正建议 |
+| `POST /api/approval/{id}/evidence-decision` | 审批人凭证据包受理/退回补证/驳回 |
+
+前端新增「证据迁移」导航页（`frontend/src/views/EvidenceView.vue`，路由 `/evidence`），
+可在界面上执行迁移、定位重复原句、读取回执、锁定候选位置并提交审批决定。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。

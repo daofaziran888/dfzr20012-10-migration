@@ -1,10 +1,18 @@
 """审批流程领域服务：审批通过后触发签章流程，关联修正建议。"""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from app.services.base import BaseModuleService
 from app.store import store
+
+
+EVIDENCE_DECISIONS = {
+    "accept": "受理通过",
+    "supplement": "退回补证",
+    "reject": "驳回",
+}
 
 
 class ApprovalService(BaseModuleService):
@@ -21,11 +29,118 @@ class ApprovalService(BaseModuleService):
         """审批通过后自动创建签章记录。"""
         with store.edit(self.MODULE):
             entry, msg = super()._run_action(entry_id, action)
+            if entry and action == "审批通过":
+                # 流转状态在事务内一并落库，避免事务外修改丢失。
+                entry["流转状态"] = str(entry.get("流转状态", "")).replace("待审批", "已审批")
+                entry["审批时间"] = entry.get("审批时间") or datetime.now().isoformat(timespec="seconds")
         # 在 edit 上下文外创建跨模块记录
         if entry and action == "审批通过":
-            entry["流转状态"] = str(entry.get("流转状态", "")).replace("待审批", "已审批")
             self._create_stamp_record(entry)
         return entry, msg
+
+    def decide_with_evidence(
+        self,
+        entry_id: int,
+        decision: str,
+        opinion: str,
+        approver: str | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
+        """审批人依据证据包作出受理/补证/驳回决定。
+
+        证据包可能是新版定位引用（可实时回查），也可能是旧协议摘录 + 回执 +
+        待补证理由。系统不替审批人判断证据是否充分，只把核验结果随决定留痕。
+        """
+        if decision not in EVIDENCE_DECISIONS:
+            raise ValueError(f"未知审批决定：{decision}（允许 accept/supplement/reject）")
+
+        evidence_check = self._check_evidence(entry_id)
+        ts = datetime.now().isoformat(timespec="seconds")
+        stamp_snapshot: dict[str, Any] | None = None
+
+        with store.edit(self.MODULE):
+            entry = store.find(self.MODULE, entry_id)
+            if entry is None:
+                return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
+
+            if approver:
+                entry["审批人"] = approver
+            entry["审批意见"] = opinion or entry.get("审批意见", "")
+            entry["审批时间"] = ts
+
+            decision_record = {
+                "decision": decision,
+                "decision_label": EVIDENCE_DECISIONS[decision],
+                "opinion": opinion or "",
+                "approver": entry.get("审批人", ""),
+                "at": ts,
+                "evidence_check": evidence_check,
+            }
+            decisions = entry.setdefault("_evidence_decisions", [])
+            decisions.append(decision_record)
+
+            if decision == "accept":
+                entry["status"] = "已确认"
+                entry["pending"] = False
+                entry["abnormal"] = False
+                entry["流转状态"] = "已审批（依据证据受理）"
+                stamp_snapshot = dict(entry)
+            elif decision == "supplement":
+                entry["流转状态"] = "待补证"
+                entry["pending"] = True
+                entry["_supplement_reason"] = opinion or self._pending_reason_text(entry)
+            else:
+                entry["status"] = "已撤回"
+                entry["pending"] = False
+                entry["abnormal"] = True
+                entry["流转状态"] = "已驳回"
+
+        if decision == "accept" and stamp_snapshot is not None:
+            self._create_stamp_record(stamp_snapshot)
+
+        label = EVIDENCE_DECISIONS[decision]
+        return entry, f"审批决定已记录：{label}"
+
+    @staticmethod
+    def _check_evidence(entry_id: int) -> dict[str, Any]:
+        """读取审批节点证据包并对定位引用做一次实时回查（只读）。"""
+        entry = store.find("approval", entry_id)
+        if entry is None:
+            return {"evidence_present": False}
+        packet = entry.get("_evidence_packet") or {}
+        summary = packet.get("evidence_summary") or {}
+        citation = summary.get("citation") or packet.get("citation")
+        if not citation or not citation.get("citation_id"):
+            reasons = summary.get("pending_reasons") or packet.get("resolution", {}).get("reasons", [])
+            return {
+                "evidence_present": bool(packet),
+                "evidence_type": summary.get("evidence_type", "legacy_excerpt_pending"),
+                "citation_verified": False,
+                "pending_reason_codes": [r.get("code") for r in reasons if isinstance(r, dict)],
+                "receipt_id": (packet.get("receipt") or {}).get("receipt_id") or entry.get("_receipt_id"),
+            }
+        try:
+            from app.evidence.service import EvidenceService
+
+            live = EvidenceService().get_citation(citation["citation_id"])
+            check = (live or {}).get("live_verification", {})
+            return {
+                "evidence_present": True,
+                "evidence_type": "locatable_citation",
+                "citation_id": citation["citation_id"],
+                "citation_verified": bool(check.get("still_matches")),
+                "live": check,
+            }
+        except Exception as exc:  # 回查失败不应阻断审批决定，只留痕
+            return {"evidence_present": True, "evidence_type": "locatable_citation",
+                    "citation_id": citation.get("citation_id"),
+                    "citation_verified": False, "error": str(exc)}
+
+    @staticmethod
+    def _pending_reason_text(entry: dict[str, Any]) -> str:
+        packet = entry.get("_evidence_packet") or {}
+        summary = packet.get("evidence_summary") or {}
+        reasons = summary.get("pending_reasons") or packet.get("resolution", {}).get("reasons", [])
+        return "；".join(r.get("message", str(r)) for r in reasons if isinstance(r, dict))
 
     def _create_stamp_record(self, approval: dict[str, Any]) -> None:
         """审批通过后自动创建签章记录到签章管理模块。"""

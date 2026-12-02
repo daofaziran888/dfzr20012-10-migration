@@ -1,0 +1,84 @@
+{
+  "package": "contract-review-workbench-legacy-export",
+  "export_version": "1.0",
+  "exported_at": "2026-09-21T09:30:00+08:00",
+  "protocol_generation": "excerpt-string/v1",
+  "environment": "old-production",
+  "note": "切换证据协议前的存量库导出：扫描摘录只有一串字符串，无版本坐标；采纳请求已取得接收回执，审批尚无结果。合同原文分段包见 texts/，其中 CONT-0001-v1 的 seg-09 段在导出时遗漏。",
+  "modules": {
+    "replacement": [
+      {
+        "id": 9001,
+        "status": "已确认",
+        "pending": false,
+        "abnormal": true,
+        "原文摘录": "甲方有权根据自身业务需要随时单方解除本合同，无需说明理由，且不承担任何违约责任。",
+        "风险说明": "风险类型：单方解约权不平衡；严重程度：高风险；来自旧扫描报告 CLAU-OLD-0003 对《2026年度软件开发服务合同》第6条解除条款的命中。旧摘录仅为字符串，未携带合同版本与位置坐标。",
+        "修正方案": "平衡双方合同解除权：仅在对方重大违约等法定/约定情形下方可解除，解除前提前30日书面通知并给予整改期。",
+        "增补条款": "提前30日书面通知，重大违约方可解除；解除不影响守约方追究违约责任。",
+        "登记编号": "REPL-OLD-0007",
+        "负责人": "李法务",
+        "生效版本": "scan-v1",
+        "备注说明": "切换前已发出的修正建议；采纳请求已于2026-09-20 16:42:08 取得采纳接收回执 RCPT-ADOPT-20260920-0007，截至导出时审批结果尚未产生。",
+        "_legacy_protocol": "excerpt-string/v1",
+        "_legacy_scan_code": "CLAU-OLD-0003",
+        "_legacy_contract_code": "CONT-0001",
+        "_legacy_text_version": "CONT-0001-v1",
+        "_legacy_report_line": 21,
+        "_adoption_receipt_id": "RCPT-ADOPT-20260920-0007"
+      }
+    ],
+    "approval": [
+      {
+        "id": 7001,
+        "status": "草稿",
+        "pending": true,
+        "abnormal": false,
+        "审批人": "张法务",
+        "审批意见": "",
+        "审批时间": "",
+        "流转状态": "待审批",
+        "登记编号": "APPR-OLD-0007",
+        "负责人": "张法务",
+        "生效版本": "scan-v1",
+        "备注说明": "旧协议审批入口：修正建议 REPL-OLD-0007 的采纳请求已被接收（回执 RCPT-ADOPT-20260920-0007），等待审批人依据证据决定是否受理。",
+        "_replacement_id": 9001,
+        "_replacement_code": "REPL-OLD-0007",
+        "_legacy_protocol": "adoption-receipt/v1",
+        "_receipt_id": "RCPT-ADOPT-20260920-0007",
+        "_legacy_entry": true
+      }
+    ]
+  },
+  "adoption_receipts": [
+    {
+      "receipt_id": "RCPT-ADOPT-20260920-0007",
+      "protocol": "adoption-receipt/v1",
+      "request_type": "correction_suggestion_adoption",
+      "replacement_code": "REPL-OLD-0007",
+      "legacy_replacement_id": 9001,
+      "contract_code": "CONT-0001",
+      "text_version_hint": "CONT-0001-v1",
+      "excerpt": "甲方有权根据自身业务需要随时单方解除本合同，无需说明理由，且不承担任何违约责任。",
+      "excerpt_sha256": "462b545220f6d35630d81dda4749544041878c37c5c70a9ddc5465a4c71e11a7",
+      "adopter": "李法务",
+      "approver_entry_code": "APPR-OLD-0007",
+      "received_at": "2026-09-20T16:42:08+08:00",
+      "channel": "legacy-workbench",
+      "status": "received",
+      "receipt_hash": "sha256:1350209c563f4b707d29e0d49b004a0ee2f2359a00f99d24b1ceb74e0be5ea48"
+    }
+  ],
+  "scan_reports": [
+    {
+      "登记编号": "CLAU-OLD-0003",
+      "被扫合同": "2026年度软件开发服务合同",
+      "合同编码": "CONT-0001",
+      "文本版本": "CONT-0001-v1",
+      "引用行号": 21,
+      "摘录": "甲方有权根据自身业务需要随时单方解除本合同，无需说明理由，且不承担任何违约责任。",
+      "扫描时间": "2026-09-18T11:05:00+08:00",
+      "备注": "旧报告行号基于 v1.0 签署版；新版 v2.0 修订版因新增条款行号整体下移，同一句在新版位于第27、31行。"
+    }
+  ]
+}

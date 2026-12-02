@@ -1,0 +1,15 @@
+{
+  "repair_package": "legacy-text-recovery",
+  "created_at": "2026-12-02T09:00:00+08:00",
+  "reason": "首次迁移时 CONT-0001-v1 的 seg-09（第七条 合同解除的后果）原文段暂时不可用；回查归档段库后找回该段，作为修复覆盖件。",
+  "overlays": [
+    {
+      "target_version_id": "CONT-0001-v1",
+      "target_segment_id": "seg-09",
+      "file": "seg-09-第七条-解除后果.txt",
+      "sha256_prefix": "671a5af87cfc05c3",
+      "restored_declared_lines": [23, 26]
+    }
+  ],
+  "usage": "迁移时传入 --repair-dir legacy_fixture/repair（或 API 的 repair_dir），加载器按段文件名覆盖/补入缺失段；重复迁移只更新待补证解析，不覆盖已人工核好并锁定的位置。"
+}

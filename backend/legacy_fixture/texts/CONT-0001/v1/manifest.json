@@ -1,0 +1,20 @@
+{
+  "version_id": "CONT-0001-v1",
+  "contract_code": "CONT-0001",
+  "contract_name": "2026年度软件开发服务合同",
+  "label": "v1.0 签署版（旧条款扫描报告 CLAU-OLD-0003 的行号来源版本）",
+  "protocol": "contract-text/segment-manifest-v1",
+  "source": "legacy-production-export",
+  "segments": [
+    {"order": 1, "segment_id": "seg-01", "title": "首部", "file": "segments/seg-01-首部.txt", "declared_lines": [1, 4]},
+    {"order": 2, "segment_id": "seg-02", "title": "鉴于", "file": "segments/seg-02-鉴于.txt", "declared_lines": [5, 6]},
+    {"order": 3, "segment_id": "seg-03", "title": "第一条 服务内容与范围", "file": "segments/seg-03-第一条-服务内容.txt", "declared_lines": [7, 9]},
+    {"order": 4, "segment_id": "seg-04", "title": "第二条 合同金额与支付", "file": "segments/seg-04-第二条-合同金额.txt", "declared_lines": [10, 12]},
+    {"order": 5, "segment_id": "seg-05", "title": "第三条 知识产权", "file": "segments/seg-05-第三条-知识产权.txt", "declared_lines": [13, 14]},
+    {"order": 6, "segment_id": "seg-06", "title": "第四条 保密义务", "file": "segments/seg-06-第四条-保密义务.txt", "declared_lines": [15, 16]},
+    {"order": 7, "segment_id": "seg-07", "title": "第五条 违约责任", "file": "segments/seg-07-第五条-违约责任.txt", "declared_lines": [17, 18]},
+    {"order": 8, "segment_id": "seg-08", "title": "第六条 合同解除", "file": "segments/seg-08-第六条-合同解除.txt", "declared_lines": [19, 22]},
+    {"order": 9, "segment_id": "seg-09", "title": "第七条 合同解除的后果", "file": "segments/seg-09-第七条-解除后果.txt", "declared_lines": [23, 26], "note": "迁移包中该段原文暂时不可用，修复件见 repair/seg-09-第七条-解除后果.txt"},
+    {"order": 10, "segment_id": "seg-10", "title": "第八条 附则", "file": "segments/seg-10-第八条-附则.txt", "declared_lines": [27, 29]}
+  ]
+}
